@@ -19,7 +19,7 @@ dependencies = [
 behavioral-trading = "behavioral_trading:cli"
 
 [tool.setuptools]
-py-modules = ["behavioral_trading"]
+py-modules = ["behavioral_trading", "behavioral_validation"]
 
 [tool.setuptools.dynamic]
 version = {attr = "behavioral_trading.__version__"}
