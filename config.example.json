@@ -12,5 +12,11 @@
   "seed": 42,
   "output_dir": null,
   "include_fundamentals": true,
-  "send_email": false
+  "send_email": false,
+  "validate": false,
+  "holdout_sessions": 252,
+  "fold_sessions": 126,
+  "min_history_sessions": 252,
+  "freeze_validation": false,
+  "evaluate_validation": null
 }

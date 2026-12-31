@@ -1,5 +1,15 @@
 # Changelog
 
+## [3.5.0] – vorbereitet, noch nicht veröffentlicht
+
+- Optionale chronologische Rückprüfung: mehrere aufeinanderfolgende Fenster und ein separater letzter Holdout, ohne Parametersuche.
+- Einheitliche Regeln, Kosten, Indikator-Historie und Benchmarks; Rücksetzung je Prüffenster ausdrücklich ausgewiesen, keine Verkettung zu einer Gesamtstrategie.
+- Historische Prüfergebnisse, tägliche Einzelkurven und Methodik-Metadaten als zusätzliche Dateien; bereits betrachtete Historie bleibt als retrospektiv gekennzeichnet.
+- Lokales prospektives Prüfprotokoll mit festem Zeitraum, Regeln, Code-Fingerabdrücken und eingefrorener Kurshistorie.
+- Protokoll-Auswertung ausschließlich auf Sitzungen nach dem UTC-Erstellungstag; keine Zwischen-Performance und kein Verschieben des Prüfendes.
+- Prüfprotokolle werden nicht überschrieben; abweichende Regeln, beschädigte Dateien und revidierte historische Kurse werden abgewiesen.
+- Kein neuer unabhängiger Prognosenachweis und keine automatisch bestätigte Vorregistrierung; tatsächliche neue Kurse müssen erst eintreffen.
+
 ## [3.4.0] – 2026-12-31
 
 - CPT-Score als normierter gewichteter Gewinn-/Verlustsaldo statt Standardabweichungsdivision und hartem Abschneiden.

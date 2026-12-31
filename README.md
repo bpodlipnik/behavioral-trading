@@ -73,6 +73,12 @@ Wichtige Optionen:
 | `--no-fundamentals` | Fundamentalabruf deaktivieren | Abruf aktiv |
 | `--output-dir` | Anderen Ausgabeordner verwenden | `output/<ticker>` |
 | `--email` | E-Mail-Versand ausdrücklich aktivieren | aus |
+| `--validate` | Chronologische Rückprüfung zusätzlich ausgeben | aus |
+| `--holdout-sessions` | Länge des letzten oder zukünftigen Prüfzeitraums | `252` |
+| `--fold-sessions` | Länge jedes früheren Prüffensters | `126` |
+| `--min-history-sessions` | Mindesthistorie nach Indikator-Anlaufphase vor erstem Prüffenster | `252` |
+| `--freeze-validation` | Künftiges Prüfprotokoll samt Historie speichern | aus |
+| `--evaluate-validation` | Gespeichertes Protokoll auf später hinzugekommene Kurse anwenden | keines |
 
 ## Ergebnisse
 
@@ -87,6 +93,84 @@ Pro Instrument werden zwölf Dateien mit bereinigtem Tickerpräfix geschrieben, 
 Ein erneuter Lauf mit demselben Ticker und Ausgabeordner ersetzt dessen Dateien.
 Für getrennte Experimente unterschiedliche `--output-dir`-Pfade verwenden.
 Ergebnisdaten und persönliche Konfigurationen werden nicht ins Repository aufgenommen.
+
+## Zeitlich getrennte Prüfung ab 3.5.0
+
+### Historische Rückprüfung
+
+```bash
+python behavioral_trading.py --ticker SAP.DE --currency EUR --validate
+```
+
+Die letzten 252 auswertbaren Sitzungen werden als letzter Holdout abgegrenzt. Im davorliegenden
+Zeitraum folgen mindestens zwei nicht überlappende Prüffenster mit je 126 Sitzungen aufeinander.
+Vor dem ersten Fenster liegen mindestens 252 bereits auswertbare Sitzungen; zusätzlich muss die
+SMA200-/CPT-Anlaufphase vollständig sein. Mit diesen Standards werden mindestens 956 gültige
+Kurstage benötigt. Zu kurze Historien werden abgewiesen; Fenster werden nicht automatisch verkürzt.
+Fensterlängen vor einer Untersuchung festlegen, nicht nach Betrachtung der Ergebnisse optimieren.
+
+Die Historie wächst von Fenster zu Fenster. Sie wird ausschließlich für kausale Indikatoren benötigt;
+das aktuelle Modell trainiert keine Parameter und sucht keine Gewinnerstrategie aus. Technik,
+Technik+CPT und Kaufen und Halten verwenden in jedem Fenster denselben Anker, dieselben Kosten
+und dieselbe Schlussbewertung. Geteilte Anker-Schlusskurse überlappen sich, Renditeintervalle nicht.
+
+**Jedes Fenster startet mit eigenem Kapital, ohne Position und ohne frühere Drawdown-Abschaltung.**
+Die Ergebnisse sind getrennte Stabilitätsprüfungen, keine ununterbrochen handelbare Gesamtstrategie.
+Sie werden nicht verkettet. Berichtet werden die einzelnen Ergebnisse und die mediane Differenz
+zu Kaufen und Halten über gleich lange frühere Prüffenster. Der letzte Holdout geht nicht in diese
+Fenster-Zusammenfassung ein. Ein höherer Ertrag ist kein statistischer Signifikanznachweis.
+
+`--validate` ergänzt vier Dateien: `*_validation_periods.csv`, `*_validation_curves.csv`,
+`*_validation_metadata.json` und `*_validation_report.txt`. Die täglichen Kurven tragen Phase,
+Fensternummer und Strategie. Der normale Bericht enthält die Zusammenfassung; ohne `--validate`
+bleibt es bei den zwölf üblichen Dateien.
+
+**Bereits betrachtete Historie wird dadurch nicht nachträglich zu unbenutzten Daten.** Deshalb
+kennzeichnet das Programm jeden solchen Lauf als retrospektive chronologische Rückprüfung und
+setzt `independent_unseen_data_verified` auf `false`. Zufälliges Mischen historischer Sitzungen
+und Parameterwahl anhand des letzten Holdouts sind nicht Bestandteil dieser Prüfung.
+
+Methodischer Hintergrund: [Zeitliche Trennung in TimeSeriesSplit](https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.TimeSeriesSplit.html)
+und [Vermeidung von Data Leakage](https://scikit-learn.org/stable/common_pitfalls.html#data-leakage).
+Die Implementierung nutzt die vorhandenen Regeln direkt und benötigt kein scikit-learn.
+
+### Protokoll für künftig eintreffende Daten
+
+```bash
+python behavioral_trading.py --ticker SAP.DE --freeze-validation
+python behavioral_trading.py --ticker SAP.DE --evaluate-validation output/sap.de/sap.de_validation_protocol.json
+```
+
+Die drei Prüfmodi werden getrennt aufgerufen. `--freeze-validation` speichert ein neues JSON-Protokoll
+und die zugehörige OHLCV-Historie im Ausgabeordner. Bereits vorhandene Protokolle werden nicht
+überschrieben; für ein neues Experiment ein neues `--output-dir` wählen. Der aktuelle UTC-Kalendertag
+wird nicht in die eingefrorene Historie aufgenommen, weil seine Tageskerze noch unvollständig sein kann.
+Der spätere Prüfzeitraum umfasst genau die ersten festgelegten Sitzungen **nach** dem UTC-Erstellungstag,
+standardmäßig 252. Zwischenzeitlich entstandene frühere Kurse dürfen als Indikator-Kontext dienen.
+
+Festgeschrieben werden Instrument, Transaktionskosten, Drawdown-Regel, Modellversion, Fingerabdrücke
+der beiden Programmdateien sowie der ursprünglichen Kurshistorie und der Vergleich Technik+CPT minus
+Kaufen und Halten. Die Code-Fingerabdrücke halten auch die fest codierten Gewichte und Schwellen fest.
+Bei der späteren Auswertung bestimmt das Protokoll die Länge; eine andere CLI-Fensterlänge verlängert
+die Prüfung nicht. Beobachtungen nach dem festen Ende gehen nicht in Indikatoren oder Ergebnisse ein.
+
+Solange der gesamte Zeitraum fehlt, gibt es nur einen Statusbericht mit Sitzungszahl und **keine
+Zwischen-Performance**. Sobald er vollständig ist, entstehen ein Ergebnisbericht, JSON-Metadaten
+und die täglichen Vergleichskurven. Die Dateinamen enthalten die Protokollkennung und den Status
+`pending` oder `complete`. Diese Modi erzeugen keinen Fundamental-Snapshot, keine Monte-Carlo-
+Prognose und keine E-Mail; sie ändern keine Strategieparameter und führen keine Orders aus.
+
+Die neue Kursabfrage muss bis zum eingefrorenen Stichtag zurückreichen. Überlappende Kurse werden
+auf unveränderte Werte geprüft, abgesehen von numerischer Rundung. **Rückwirkend angepasste Kurse**,
+etwa nach Kapitalmaßnahmen oder Anpassungen des Datenanbieters, führen zum Abbruch. Alte und neu
+skalierte Kurse werden nicht still gemischt. Für längere verlässliche Untersuchungen werden daher
+geeignete archivierte, zeitpunktbezogene Kursdaten benötigt. Nach einer Regel- oder Codeänderung
+ist ein neues Experiment nötig; die ursprüngliche Modellversion kann über Git wiederhergestellt werden.
+
+Ein lokaler Erstellungszeitpunkt und Prüfsummen sind **keine unabhängig bestätigte Vorregistrierung**.
+Das Protokoll prüft Konsistenz und verhindert unbeabsichtigte Änderungen; es bestätigt weder einen
+vertrauenswürdigen externen Zeitstempel noch, welche Daten Forschende außerhalb des Programms
+gesehen haben. Auch ein abgeschlossener Vergleich beweist für sich genommen keine Prognosefähigkeit.
 
 ## CPT-Skalierung und historischer Vergleich ab 3.4.0
 
@@ -164,15 +248,15 @@ Tests der Rechenregeln belegen keine wirtschaftliche Prognosequalität.
 
 Der Dateiname bleibt `behavioral_trading.py`. Die zentrale Versionsnummer steht in
 `behavioral_trading.__version__`; Paketmetadaten, `--version`, Berichte und Laufmetadaten verwenden denselben Wert.
-Version 3.3.0 begann das allgemeine Projekt; Version 3.4.0 überarbeitet CPT und den Strategievergleich.
+Version 3.3.0 begann das allgemeine Projekt, 3.4.0 überarbeitete CPT und 3.5.0 ergänzt zeitlich getrennte Prüfungen.
 
 ```bash
-python tools/bump_version.py patch  # 3.4.0 -> 3.4.1
+python tools/bump_version.py patch  # 3.5.0 -> 3.5.1
 # Alternativ: minor oder major
 ```
 
 Danach den neuen Eintrag in `CHANGELOG.md` ergänzen, Tests ausführen, die Änderung committen
-und einen passenden Tag wie `v3.4.1` setzen. Das Versionswerkzeug verändert nur die Versionsnummer
+und einen passenden Tag wie `v3.5.1` setzen. Das Versionswerkzeug verändert nur die Versionsnummer
 und das Changelog; es committet oder veröffentlicht nichts automatisch.
 
 ## Bekannte Einschränkungen und nächste Arbeit
@@ -195,7 +279,8 @@ und das Changelog; es committet oder veröffentlicht nichts automatisch.
   mit 252 Sitzungen pro Jahr, auch bei täglich gehandelten Instrumenten.
 - **Daten und Einstieg:** Anbieterabdeckung und Datenqualität sind unterschiedlich. Die Kurse werden
   mit `auto_adjust=True` geladen. Ein persönlicher Einstieg muss auf dazu passender Kursbasis vorliegen.
-- **Validierung:** Der Kauf-und-Halten-Vergleich ist vorhanden. Untersuchungen auf separaten, bei der
-  Modellentwicklung unbenutzten Testzeiträumen und eine belastbare Modellkalibrierung stehen noch aus.
+- **Validierung:** Chronologische Rückprüfungen und ein lokales künftiges Prüfprotokoll sind vorhanden.
+  Die bisher betrachtete Historie bleibt bekannte Forschungsdaten. Ein tatsächlich neuer vollständiger
+  Prüfzeitraum, eine unabhängig bestätigte Vorregistrierung und belastbare Modellkalibrierung stehen aus.
 
 Für dieses Repository ist bisher keine Open-Source-Lizenz festgelegt.

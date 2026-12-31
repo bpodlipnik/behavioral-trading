@@ -19,7 +19,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-__version__ = "3.4.0"
+__version__ = "3.5.0"
 
 
 @dataclass
@@ -38,6 +38,12 @@ class Config:
     output_dir: str | None = None
     include_fundamentals: bool = True
     send_email: bool = False
+    validate: bool = False
+    holdout_sessions: int = 252
+    fold_sessions: int = 126
+    min_history_sessions: int = 252
+    freeze_validation: bool = False
+    evaluate_validation: str | None = None
 
     def __post_init__(self):
         if not isinstance(self.ticker,str) or not re.fullmatch(r"[A-Za-z0-9^][A-Za-z0-9.^=:_-]{0,63}",self.ticker):
@@ -62,8 +68,16 @@ class Config:
             value=getattr(self,name)
             if isinstance(value,bool) or not isinstance(value,int) or value<(0 if name=="seed" else 1):
                 raise ValueError(f"{name} muss eine {'nichtnegative' if name=='seed' else 'positive'} ganze Zahl sein.")
-        for name in ("include_fundamentals","send_email"):
+        for name in ("include_fundamentals","send_email","validate","freeze_validation"):
             if not isinstance(getattr(self,name),bool): raise ValueError(f"{name} muss true oder false sein.")
+        for name in ("holdout_sessions","fold_sessions","min_history_sessions"):
+            value=getattr(self,name)
+            if isinstance(value,bool) or not isinstance(value,int) or value<20:
+                raise ValueError(f"{name} muss eine ganze Zahl ab 20 sein.")
+        if self.evaluate_validation is not None and (not isinstance(self.evaluate_validation,str) or not self.evaluate_validation.strip()):
+            raise ValueError("evaluate_validation muss auf ein gespeichertes Prüfprotokoll verweisen.")
+        if sum([self.validate,self.freeze_validation,self.evaluate_validation is not None])>1:
+            raise ValueError("Rückprüfung, Protokoll-Erstellung und Protokoll-Auswertung getrennt aufrufen.")
         if self.currency is not None and (not isinstance(self.currency,str) or not re.fullmatch(r"[A-Za-z]{3}",self.currency)):
             raise ValueError("Währung als dreistelligen Code angeben, z. B. EUR oder USD.")
         if self.currency: self.currency=self.currency.upper()
@@ -93,6 +107,12 @@ def parse_config(argv=None):
     parser.add_argument("--seed",type=int)
     parser.add_argument("--no-fundamentals",dest="include_fundamentals",action="store_false",help="Fundamental-Snapshot überspringen, z. B. für Indizes/Krypto")
     parser.add_argument("--email",dest="send_email",action="store_true",help="Bericht über BT_SMTP_*/BT_EMAIL_* senden")
+    parser.add_argument("--validate",action="store_true",help="Chronologische Rückprüfung mit mehreren Fenstern und letztem Holdout")
+    parser.add_argument("--holdout-sessions",type=int,help="Letzter Prüfzeitraum bzw. künftiger Protokollzeitraum (Standard: 252)")
+    parser.add_argument("--fold-sessions",type=int,help="Sitzungen je historischem Prüffenster (Standard: 126)")
+    parser.add_argument("--min-history-sessions",type=int,help="Mindesthistorie nach Indikator-Anlaufphase vor erstem Prüffenster (Standard: 252)")
+    parser.add_argument("--freeze-validation",action="store_true",help="Regeln und Kurshistorie für eine künftige Prüfung speichern; kein heutiger Performancetest")
+    parser.add_argument("--evaluate-validation",help="Gespeichertes Protokoll auf später hinzugekommene Kurse anwenden")
     values=vars(parser.parse_args(argv)); config_path=values.pop("config",None); loaded={}
     try:
         if config_path is not None:
@@ -411,7 +431,26 @@ def email_report(subject,body):
     return True
 
 def main(cfg):
-    x,evaluation=prepare_analysis(prices(cfg))
+    raw=prices(cfg)
+    slug=ticker_slug(cfg.ticker)
+    out=Path(cfg.output_dir) if cfg.output_dir else Path("output")/slug
+    if cfg.freeze_validation or cfg.evaluate_validation is not None:
+        from behavioral_validation import freeze_protocol, evaluate_protocol, save_protocol_result
+        if cfg.freeze_validation:
+            prepare_analysis(raw)
+            path=freeze_protocol(raw,cfg,out/f"{slug}_validation_protocol.json",__version__)
+            print("Prüfprotokoll und Kurshistorie gespeichert:",path.resolve())
+            print("Keine Performance ausgewertet. Künftige Prüfung erst nach vollständig neuem, festem Zeitraum.")
+        else:
+            result=evaluate_protocol(Path(cfg.evaluate_validation),raw,cfg,__version__,prepare_analysis,backtest,buy_and_hold)
+            save_protocol_result(result,out/slug)
+            print("\n".join(result["report"]))
+        return
+    x,evaluation=prepare_analysis(raw)
+    validation=None
+    if cfg.validate:
+        from behavioral_validation import temporal_validation
+        validation=temporal_validation(evaluation,cfg,backtest,buy_and_hold,__version__)
     if len(evaluation)-1<252: print("WARNUNG: Weniger als 252 auswertbare Handelssitzungen nach der Anlaufphase; Backtest nur eingeschränkt aussagekräftig.")
     facts,fs,fn=fundamentals(cfg.ticker) if cfg.include_fundamentals else ({"coverage_available":0,"coverage_total":4,"snapshot_status":"disabled"},0.,["Fundamental-Snapshot deaktiviert."])
     # Today's fundamentals must not appear as historical hybrid observations.
@@ -452,9 +491,8 @@ def main(cfg):
             "Monte-Carlo-Normalverteilung kann Sprünge, Regimewechsel und Extremrisiken unterschätzen.",
             "CPT-Normalisierung: (Gewinnwert - Verlustwert) / (Gewinnwert + Verlustwert); bei ausschließlich Gewinnen/Verlusten ist +1/-1 möglich. Prognosequalität nicht validiert.",
             "Signal ist eine Prüf-/Beobachtungshilfe, keine Orderanweisung."]
+    if validation is not None: report += [""]+validation["report"]
     body="\n".join(report); print("\n"+body)
-    slug=ticker_slug(cfg.ticker)
-    out=Path(cfg.output_dir) if cfg.output_dir else Path("output")/slug
     out.mkdir(exist_ok=True,parents=True)
     def output(name): return out/f"{slug}_{name}"
     x.to_csv(output("market_analysis.csv"))
@@ -469,6 +507,10 @@ def main(cfg):
               "snapshot_hybrid_score":float(last.SNAPSHOT_HYBRID),
               "warmup_rows":len(x)-len(evaluation),"fundamental_coverage":{"available":facts.get("coverage_available",0),"total":4,"enabled":cfg.include_fundamentals},
               "backtests":{"Technical":tm,"Technical+CPT":hm,"Buy and Hold":bm}}
+    if validation is not None:
+        from behavioral_validation import save_temporal_result
+        save_temporal_result(validation,out/slug)
+        metadata["temporal_validation"]=validation["metadata"]
     output("run_metadata.json").write_text(json.dumps(metadata,indent=2,ensure_ascii=False)+"\n",encoding="utf-8")
     fig,ax=plt.subplots(figsize=(12,5)); ax.plot(x.index,x.Close,label=cfg.ticker); ax.plot(x.index,x.SMA50,label="SMA50"); ax.plot(x.index,x.SMA200,label="SMA200"); ax.legend(); ax.grid(alpha=.2); fig.tight_layout(); fig.savefig(output("price_trend.png"),dpi=150); plt.close(fig)
     fig,ax=plt.subplots(figsize=(12,5)); ax.plot(tech.index,tech.Equity,label="Technik"); ax.plot(hybrid.index,hybrid.Equity,label="Technik+CPT"); ax.plot(benchmark.index,benchmark.Equity,label="Kaufen und Halten",linestyle="--"); ax.set(title=f"{cfg.ticker} – Strategievergleich v{__version__}",ylabel="Kapital (Start = 1)",xlabel="Datum"); ax.legend(); ax.grid(alpha=.2); fig.tight_layout(); fig.savefig(output("equity_curve.png"),dpi=150); plt.close(fig)
