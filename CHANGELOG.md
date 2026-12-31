@@ -1,5 +1,18 @@
 # Changelog
 
+## [3.4.0] – vorbereitet, noch nicht veröffentlicht
+
+- CPT-Score als normierter gewichteter Gewinn-/Verlustsaldo statt Standardabweichungsdivision und hartem Abschneiden.
+- Vollständiges kausales 126-Renditen-Fenster einschließlich aktuellem Schlusskurs; Rohwerte und Beiträge bleiben prüfbar.
+- Gemeinsamer Backtest-Zeitraum nach vollständiger SMA200-/CPT-Anlaufphase; mindestens 201 gültige Kurstage erforderlich.
+- Kaufen-und-Halten-Benchmark mit identischer erster Ausführung, Kostenbasis und Schlussbewertung; ohne Drawdown-Abschaltung.
+- Investitionsquote, Ein-/Ausstiege, abgeschlossene Trades, offene Schlussposition sowie Auslöse-/Ausstiegsdatum einer Abschaltung.
+- Fehlende Fundamentalkennzahlen und Datenabdeckung explizit ausgewiesen, ohne vorhandene Beiträge hochzurechnen.
+- Snapshot-Hybridscore klar vom historischen Vergleich getrennt und nur für die jüngste CSV-Zeile berechnet.
+- Drei Vergleichskurven, zusätzliche Benchmark-CSV und erweiterte Laufmetadaten.
+- Tests für die neue Normalisierung, zeitliche Kausalität, Anlaufphase, Benchmark und Diagnosekennzahlen.
+- Keine Optimierung der Gewichte/Schwellen auf historische Beispielrenditen; Prognosevalidierung und historische Fundamentaldaten bleiben offen.
+
 ## [3.3.0] – 2026-12-31
 
 - Eigenständiges Projekt mit `behavioral_trading.py` als dauerhaftem Dateinamen.

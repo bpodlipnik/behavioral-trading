@@ -163,10 +163,10 @@ class ReviewTests(unittest.TestCase):
                 with self.assertRaises(RuntimeError): m.prices(config())
 
     def test_main_short_history_has_clear_error(self):
-        for n in [2, 49, 50, 51]:
+        for n in [2, 49, 50, 51, 125, 199, 200]:
             with self.subTest(n=n), patch.object(m.yf, 'download', return_value=market(np.full(n, 100))), \
                  patch.object(m.yf, 'Ticker', side_effect=AssertionError('Should reject before fundamentals')):
-                with self.assertRaisesRegex(RuntimeError, '52 gültige Handelstage'):
+                with self.assertRaisesRegex(RuntimeError, '201 gültige Handelstage'):
                     m.main(config())
 
     def test_loss_to_profit_is_not_negative_growth(self):
@@ -275,10 +275,10 @@ class ReviewTests(unittest.TestCase):
                  contextlib.redirect_stdout(io.StringIO()):
                 m.main(cfg)
             files = list(Path(tmp).iterdir())
-            self.assertEqual(len(files), 11)
+            self.assertEqual(len(files), 12)
             self.assertTrue(all(f.stat().st_size > 0 for f in files))
             self.assertEqual(len(pd.read_csv(Path(tmp) / 'test_monte_carlo.csv')), 10000)
-            for name in ['technical', 'hybrid']:
+            for name in ['technical', 'hybrid', 'buy_and_hold']:
                 table = pd.read_csv(Path(tmp) / f'test_{name}_backtest.csv')
                 self.assertTrue(np.isfinite(table[['Return', 'Equity', 'Drawdown']]).all().all())
             mail.assert_not_called()
@@ -353,7 +353,7 @@ class GeneralizationTests(unittest.TestCase):
                 self.assertNotIn('$150', report)
                 self.assertEqual(meta['ticker'], ticker)
                 self.assertEqual(meta['version'], m.__version__)
-                self.assertEqual(len(list(Path(tmp).iterdir())), 11)
+                self.assertEqual(len(list(Path(tmp).iterdir())), 12)
                 self.assertTrue(all(path.name.startswith(slug + '_') for path in Path(tmp).iterdir()))
                 mail.assert_not_called()
 
