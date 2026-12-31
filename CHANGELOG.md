@@ -1,6 +1,6 @@
 # Changelog
 
-## [3.4.0] – vorbereitet, noch nicht veröffentlicht
+## [3.4.0] – 2026-12-31
 
 - CPT-Score als normierter gewichteter Gewinn-/Verlustsaldo statt Standardabweichungsdivision und hartem Abschneiden.
 - Vollständiges kausales 126-Renditen-Fenster einschließlich aktuellem Schlusskurs; Rohwerte und Beiträge bleiben prüfbar.
