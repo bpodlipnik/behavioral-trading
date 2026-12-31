@@ -1,5 +1,9 @@
 # Behavioral Trading
 
+Eine getrennte, nicht persönlich kalibrierte Portfoliovariante befindet sich unter
+[`research/`](research/README.md). Sie untersucht explizite CPT-Präferenzen und Portfoliogewichte;
+das bestehende Handelssystem und seine Prüfprotokolle werden dadurch nicht verändert.
+
 Konfigurierbares Python-Werkzeug für technische Indikatoren, Cumulative Prospect Theory (CPT),
 einen optionalen Fundamental-Snapshot, Long/Flat-Backtests und Monte-Carlo-Simulationen.
 Der Ticker wird bei jedem Aufruf oder in einer Konfigurationsdatei angegeben.
