@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=65", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "behavioral-cpt-portfolio-research"
+dynamic = ["version"]
+description = "Separate finite-grid CPT portfolio research with explicit uncalibrated preferences"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = ["numpy>=1.26,<3", "pandas>=2.2,<4"]
+
+[project.scripts]
+cpt-portfolio = "cpt_portfolio:cli"
+
+[tool.setuptools]
+py-modules = ["cpt_portfolio"]
+
+[tool.setuptools.dynamic]
+version = {attr = "cpt_portfolio.__version__"}
