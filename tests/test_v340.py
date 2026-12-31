@@ -144,6 +144,18 @@ class BacktestComparisonTests(unittest.TestCase):
         self.assertEqual(metrics['Completed Trades'],2)
         self.assertAlmostEqual(metrics['Exposure'],3/5)
 
+    def test_risk_estimates_exclude_the_starting_capital_anchor(self):
+        _,metrics=m.buy_and_hold(market([100,110,99]),cost_bps=0)
+        returns=pd.Series([0.,-.1])
+        self.assertAlmostEqual(metrics['Annual Volatility'],returns.std()*np.sqrt(252))
+        self.assertAlmostEqual(metrics['Sharpe rf=0'],returns.mean()/returns.std()*np.sqrt(252))
+
+    def test_one_evaluated_session_does_not_invent_risk_estimates(self):
+        _,metrics=m.buy_and_hold(market([100,110]),cost_bps=0)
+        self.assertIsNone(metrics['Annual Volatility'])
+        self.assertIsNone(metrics['Sharpe rf=0'])
+        self.assertIn('nicht schätzbar',' '.join(m.backtest_summary('Test',metrics,benchmark=True)))
+
 
 class ReportingTests(unittest.TestCase):
     def test_missing_fundamental_rows_and_coverage_are_explicit(self):

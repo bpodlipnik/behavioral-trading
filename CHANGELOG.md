@@ -7,6 +7,7 @@
 - Gemeinsamer Backtest-Zeitraum nach vollständiger SMA200-/CPT-Anlaufphase; mindestens 201 gültige Kurstage erforderlich.
 - Kaufen-und-Halten-Benchmark mit identischer erster Ausführung, Kostenbasis und Schlussbewertung; ohne Drawdown-Abschaltung.
 - Investitionsquote, Ein-/Ausstiege, abgeschlossene Trades, offene Schlussposition sowie Auslöse-/Ausstiegsdatum einer Abschaltung.
+- Risiko-Kennzahlen ohne künstliche Nullrendite des Startkapital-Ankers; unzureichende Stichproben ausdrücklich als nicht schätzbar behandelt.
 - Fehlende Fundamentalkennzahlen und Datenabdeckung explizit ausgewiesen, ohne vorhandene Beiträge hochzurechnen.
 - Snapshot-Hybridscore klar vom historischen Vergleich getrennt und nur für die jüngste CSV-Zeile berechnet.
 - Drei Vergleichskurven, zusätzliche Benchmark-CSV und erweiterte Laufmetadaten.

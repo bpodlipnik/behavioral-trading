@@ -118,6 +118,8 @@ Der Vergleich enthält zusätzlich `Exposure`, `Entries`, `Exits`, `Completed Tr
 `Drawdown Stop Trigger`, `Drawdown Stop Exit`, Start-/Enddatum und Sitzungszahlen. Investitionsquote
 bedeutet hier: Anteil der auswertbaren Sitzungen mit Long-Position nach der Eröffnungsorder; der
 Startkapital-Anker ist ausgenommen. Übernacht-Kurslücken bleiben der zuvor gehaltenen Position zugeordnet.
+Auch Volatilität und Sharpe verwenden nur echte Auswertungssitzungen. Bei weniger als zwei solchen
+Renditen bleiben beide Kennzahlen leer beziehungsweise als „nicht schätzbar“ gekennzeichnet.
 Die täglichen CSVs enthalten Positionswechsel, tatsächliche Kosten als Anteil des Vorabendkapitals und
 den dauerhaften Abschaltungsstatus. Ein abgeschlossener Trade ist ein Einstieg mit späterem Ausstieg;
 eine offene Schlussposition zählt nicht als abgeschlossen.

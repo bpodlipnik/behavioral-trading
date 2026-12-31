@@ -332,9 +332,12 @@ def simulate_positions(x,desired,dd_limit=.25,cost_bps=10):
     eq=pd.Series(equities,index=x.index); dd=pd.Series(drawdowns,index=x.index)
     delta=pos.diff().fillna(pos.iloc[0])
     years=max((x.index[-1]-x.index[0]).days/365.25,1/252)
+    actual_returns=sr.iloc[1:]
+    sd=actual_returns.std()
+    volatility=float(sd*np.sqrt(252)) if len(actual_returns)>=2 else None
+    sharpe=(float(actual_returns.mean()/sd*np.sqrt(252)) if sd>0 else 0.) if len(actual_returns)>=2 else None
     metrics={"Total Return":eq.iloc[-1]-1,"CAGR":eq.iloc[-1]**(1/years)-1,
-       "Annual Volatility":sr.std()*np.sqrt(252),
-       "Sharpe rf=0":sr.mean()/sr.std()*np.sqrt(252) if sr.std()>0 else 0,
+       "Annual Volatility":volatility,"Sharpe rf=0":sharpe,
        "Max Drawdown":dd.min(),"Exposure":pos.iloc[1:].mean(),
        "Entries":int((delta>0).sum()),"Exits":int((delta<0).sum()),
        "Completed Trades":int((delta<0).sum()),"Open Position":bool(pos.iloc[-1]>0),
@@ -366,7 +369,8 @@ def buy_and_hold(x,cost_bps=10):
 
 
 def backtest_summary(label,metrics,benchmark=False):
-    lines=[f"{label}: CAGR {metrics['CAGR']:.2%}, MaxDD {metrics['Max Drawdown']:.2%}, Sharpe {metrics['Sharpe rf=0']:.2f}",
+    sharpe=f"{metrics['Sharpe rf=0']:.2f}" if metrics['Sharpe rf=0'] is not None else "nicht schätzbar"
+    lines=[f"{label}: CAGR {metrics['CAGR']:.2%}, MaxDD {metrics['Max Drawdown']:.2%}, Sharpe {sharpe}",
            f"  Investitionsquote {metrics['Exposure']:.1%}; Einstiege {metrics['Entries']}; Ausstiege {metrics['Exits']}; abgeschlossene Trades {metrics['Completed Trades']}."]
     trigger=metrics["Drawdown Stop Trigger"]; exit_date=metrics["Drawdown Stop Exit"]
     if benchmark: lines.append("  Kaufen und Halten ohne Drawdown-Abschaltung.")
