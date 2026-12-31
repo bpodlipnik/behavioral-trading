@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=65", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "behavioral-trading"
+dynamic = ["version"]
+description = "Configurable behavioral trading research with technical signals and CPT"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "numpy>=1.26,<3",
+    "pandas>=2.2,<4",
+    "matplotlib>=3.9,<4",
+    "yfinance>=0.2.66,<2",
+]
+
+[project.scripts]
+behavioral-trading = "behavioral_trading:cli"
+
+[tool.setuptools]
+py-modules = ["behavioral_trading"]
+
+[tool.setuptools.dynamic]
+version = {attr = "behavioral_trading.__version__"}

@@ -1,0 +1,16 @@
+{
+  "ticker": "MSFT",
+  "period": "5y",
+  "entry_price": null,
+  "shares": null,
+  "currency": null,
+  "atr_stop_multiple": 3.0,
+  "max_drawdown_limit": 0.25,
+  "transaction_cost_bps": 10.0,
+  "mc_paths": 10000,
+  "mc_days": 252,
+  "seed": 42,
+  "output_dir": null,
+  "include_fundamentals": true,
+  "send_email": false
+}
