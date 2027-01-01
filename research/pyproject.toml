@@ -10,11 +10,15 @@ readme = "README.md"
 requires-python = ">=3.10"
 dependencies = ["numpy>=1.26,<3", "pandas>=2.2,<4"]
 
+[project.optional-dependencies]
+market-data = ["yfinance>=0.2.66,<2"]
+
 [project.scripts]
 cpt-portfolio = "cpt_portfolio:cli"
+portfolio-data = "portfolio_data:cli"
 
 [tool.setuptools]
-py-modules = ["cpt_portfolio"]
+py-modules = ["cpt_portfolio", "portfolio_data"]
 
 [tool.setuptools.dynamic]
 version = {attr = "cpt_portfolio.__version__"}

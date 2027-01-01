@@ -188,7 +188,7 @@ class InputAndCLITests(unittest.TestCase):
             self.assertTrue(meta['synthetic_data'])
             self.assertFalse(meta['profile_personally_calibrated'])
             self.assertFalse(meta['independent_unseen_data_verified'])
-            self.assertEqual(meta['research_version'], '0.1.0')
+            self.assertEqual(meta['research_version'], r.__version__)
 
     def test_versions_and_profiles_are_explicit(self):
         with contextlib.redirect_stdout(io.StringIO()), self.assertRaises(SystemExit) as result:

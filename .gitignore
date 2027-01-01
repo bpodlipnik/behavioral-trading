@@ -17,3 +17,5 @@ output/
 *_output/
 .legacy/
 *.bak
+private/
+*.portfolio.private.json

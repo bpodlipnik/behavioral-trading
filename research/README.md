@@ -1,4 +1,4 @@
-# CPT Portfolio Research 0.1.0
+# CPT Portfolio Research 0.2.0
 
 Separates Forschungsmodul mit ausdrücklich beispielhaftem Anlegerprofil. Das bestehende
 Handelssystem und die Baseline-Prüfprotokolle aus 3.5.0 bleiben unverändert. Dieses Modul erzeugt
@@ -55,7 +55,90 @@ cpt-portfolio --profile research/profiles/illustrative.json --demo
 ```
 
 Das installierte Paket enthält das Modul; die Profilbeispiele liegen im Repository. `--version`
-zeigt die eigene Forschungsmodul-Version 0.1.0. Die Version des bisherigen Handelssystems bleibt 3.5.0.
+zeigt die eigene Forschungsmodul-Version 0.2.0. Die Version des bisherigen Handelssystems bleibt 3.5.0.
+
+## Lokaler Portfolioimport und Datenqualität
+
+Ab 0.2.0 unterstützt das separate Modul `portfolio_data.py` beliebig viele Positionen plus Cash.
+Dies erweitert **ausschließlich den Import**, nicht die weiterhin auf vier Risikoanlagen begrenzte
+CPT-Suche. Weder der Import noch ein Qualitätsbericht ruft den Optimierer auf. Das Forschungsprofil
+wird nicht geändert. Ein Wertvergleich mit Anschaffungskosten ist keine historische Depotrendite.
+
+Die Eingabe enthält den bestätigten Stichtag, Basiswährung, Cash und je Position Name, ISIN,
+Stückzahl, Positionswert und Bewertungswährung. `unit_price`, `average_cost` und `purchase_cost`
+sind optional. Geldwerte und Stückzahlen vorzugsweise als Dezimalstrings angeben, damit die
+angezeigte Genauigkeit erhalten bleibt. Die gemeldeten Positionswerte bleiben maßgeblich;
+Rundungsabweichungen werden ausgewiesen, nicht durch Neuberechnung überschrieben.
+Negative Bestände, Hebel, Leerverkäufe, automatische Währungsumrechnung und mehrere Lose
+derselben ISIN werden nicht unterstützt. Mehrere Lose vorher explizit aggregieren.
+
+```bash
+# Das Beispiel enthält erfundene Beträge und keine persönlichen Bestände.
+python research/portfolio_data.py --portfolio-json research/examples/portfolio.example.json
+
+# Eigene Eingabe lokal unter private/ ablegen; dieser Ordner und output/ sind gitignoriert.
+python research/portfolio_data.py --portfolio-json private/portfolio.json \
+  --sources-json private/sources.json --profile research/profiles/illustrative.json
+
+# Nur ausdrücklich zugeordnete Yahoo-Symbole abrufen; ohne --download kein Netzzugriff.
+python -m pip install './research[market-data]'
+portfolio-data --portfolio-json private/portfolio.json --sources-json private/sources.json \
+  --download --start 2020-01-01 --profile research/profiles/illustrative.json
+```
+
+Quellen werden je ISIN ausdrücklich zugeordnet: Börsensymbol, Handelsplatz, Währung, Anbieter,
+Quellenlink, Nachweis der ISIN-Zuordnung, Kursart und Kennzeichnung als Haupt- oder Vergleichsquelle.
+Siehe `examples/sources.example.json`. Es gibt keine automatische Tickersuche, Titelersetzung,
+Auswahl einer besser aussehenden Historie oder Verbindung mehrerer Notierungen. Der Download
+übermittelt nur die konfigurierten öffentlichen Börsensymbole; Stückzahlen, Depotwerte und Cash
+gehen nicht an den Kursanbieter. Die beim Abruf gemeldete Währung muss mit der Zuordnung übereinstimmen.
+Ein EUR-Kurs bedeutet keine Absicherung gegen wirtschaftliche Fremdwährungsrisiken.
+
+Eine lokale Historie hat diese Form; `history_file` wird relativ zum Quellenverzeichnis aufgelöst:
+
+```json
+{
+  "schema_version": 1,
+  "isin": "US0378331005",
+  "symbol": "APC.DE",
+  "currency": "EUR",
+  "provider": "yahoo",
+  "price_kind": "market_close",
+  "currency_evidence": "provider_metadata",
+  "observations": [
+    {"date": "2026-12-29", "close": 100.0, "adjusted_close": 100.0, "volume": 1000},
+    {"date": "2026-12-30", "close": 101.0, "adjusted_close": 101.0, "volume": 1200}
+  ]
+}
+```
+
+Diese Zahlen sind **synthetisch**. Kursfelder sind Zahlen oder `null`; fehlende bereinigte Kurse
+werden nicht durch Rohkurse ersetzt. Die tatsächliche Herkunft gehört in `provider`, `source_url`,
+`identity_source`, optional `retrieved_at` und `notes`. `currency_evidence=provider_metadata` darf
+nur verwendet werden, wenn die Anbieterantwort die angegebene Währung ausdrücklich bestätigt.
+Auch Metadaten garantieren keine korrekte ISIN-Zuordnung oder durchgehend richtige Kapitalmaßnahmen.
+Andere Anbieter können mit demselben lokalen Format als zweite Quelle hinzugefügt werden.
+
+Geprüft werden doppelte/unsortierte Tagesdaten, fehlende oder nichtpositive Kurse, fehlende bereinigte
+Kurse, mindestens zehn unveränderte Schlusskursübergänge, bereinigte Sprünge über 30 %,
+fehlende/Nullvolumina und auffällige zeitliche Lücken. Die Grenzen sind offengelegte technische
+Prüfregeln, keine automatische Fehlerdiagnose: Ein echter Kurssprung braucht ebenfalls eine
+unabhängige Prüfung. Künftige Beobachtungen nach dem Depotstichtag werden aus der Auswertung
+ausgeschlossen und gezählt. Anbieterfehler werden als ungeklärte Verfügbarkeit behandelt.
+
+Der Gegenvergleich erfolgt ausschließlich für dieselbe ISIN und Währung. Ein zweites Symbol beim
+gleichen Anbieter gilt nicht als unabhängige Quelle. NAV und Börsenschlusskurs bleiben getrennt;
+abweichende Handelsplätze/Schlusszeiten werden vermerkt. Unterschiede über 2 % sind ein
+Diagnosehinweis. Auch Übereinstimmung in einem kurzen Überlappungsfenster gibt eine frühere
+Historie nicht frei. Es gibt keine automatische Reparatur, Interpolation, Fortschreibung oder
+Umstellung der Hauptquelle.
+
+Ausgaben: `portfolio_normalized.json`, `data_quality_report.json` und `data_quality_report.txt` unter
+`output/portfolio_data/`; heruntergeladene Historien werden dort nachvollziehbar gespeichert.
+Die gemeinsame Abdeckung nutzt die Vereinigung beobachteter Kurstage ohne Preisauffüllung;
+sie ersetzt keinen geprüften Börsenkalender. Ein optional übergebenes Profil dient nur zum
+Vergleich der benötigten Historienlänge. Die Standardannahmen benötigen 1513 Renditezeilen
+beziehungsweise 1514 Kurspunkte. Eine vorhandene Reihe ist keine Freigabe für eine Optimierung.
 
 Die Demonstration verwendet ausschließlich synthetische Daten mit festem Seed 1729 und drei
 generischen Risikoanlagen. Sie wird nicht auf gute Ergebnisse abgestimmt. Es werden keine Markt-
