@@ -1,0 +1,7 @@
+{
+  "schema_version": 1,
+  "sources": [
+    {"source_id": "apple_eur_yahoo", "isin": "US0378331005", "symbol": "APC.DE", "currency": "EUR", "venue": "XETRA", "provider": "yahoo", "source_url": "https://finance.yahoo.com/quote/APC.DE/history/", "identity_source": "https://live.deutsche-boerse.com/equity/apple-inc", "price_kind": "market_close", "primary": true},
+    {"source_id": "basf_eur_yahoo", "isin": "DE000BASF111", "symbol": "BAS.DE", "currency": "EUR", "venue": "XETRA", "provider": "yahoo", "source_url": "https://finance.yahoo.com/quote/BAS.DE/history/", "identity_source": "https://live.deutsche-boerse.com/equity/basf-se", "price_kind": "market_close", "primary": true}
+  ]
+}

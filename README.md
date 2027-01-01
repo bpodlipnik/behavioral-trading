@@ -288,3 +288,10 @@ und das Changelog; es committet oder veröffentlicht nichts automatisch.
   Prüfzeitraum, eine unabhängig bestätigte Vorregistrierung und belastbare Modellkalibrierung stehen aus.
 
 Für dieses Repository ist bisher keine Open-Source-Lizenz festgelegt.
+
+## Separater Portfolioimport
+
+Das Forschungsmodul [Portfolio Data 0.2.0](research/README.md#lokaler-portfolioimport-und-datenqualität)
+importiert mehrere Positionen plus Cash und prüft Datenqualität und Quellenzuordnung.
+Es erzeugt keine Orders oder Optimierungsergebnisse. Persönliche Dateien gehören unter `private/`
+und `output/`; beide Ordner sind gitignoriert. Handelssystem und Forschungsprofil bleiben unverändert.

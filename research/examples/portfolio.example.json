@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "description": "Invented example amounts; no personal holdings or live valuations",
+  "valuation_date": "2026-12-30",
+  "base_currency": "EUR",
+  "cash": {"amount": "1000.00", "currency": "EUR"},
+  "positions": [
+    {"name": "Apple – illustrative position", "isin": "US0378331005", "quantity": "2.000000", "market_value": "200.00", "currency": "EUR", "unit_price": "100.00"},
+    {"name": "BASF – illustrative position", "isin": "DE000BASF111", "quantity": "3.000000", "market_value": "150.00", "currency": "EUR", "unit_price": "50.00"}
+  ]
+}

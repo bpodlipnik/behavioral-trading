@@ -13,7 +13,7 @@ import sys
 import numpy as np
 import pandas as pd
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 POLICIES = ("CPT candidate set", "CPT on MV frontier", "Constrained equal allocation", "Cash")
 
 
